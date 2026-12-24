@@ -1,0 +1,36 @@
+# Sicherungsauftrag "usb"
+#
+# Kopieren nach jobs/usb.conf und anpassen:
+#   cp jobs/usb.conf.example jobs/usb.conf
+#
+# Starten:    bash backup.sh --config jobs/usb.conf
+# Zeitplan:   JOB=usb bash install-timer.sh
+
+STACK_DIR="$HOME/Fetroc"
+
+# Einhaengepunkt des Sticks. Steckt keiner, endet der Lauf ohne Fehler -
+# der naechtliche Auftrag soll nicht jedes Mal rot werden, wenn der Stick fehlt.
+REQUIRE_MOUNT="/mnt/usb"
+BACKUP_DIR="/mnt/usb/NUC-Sicherungen"
+
+# Auf dem Stick ist meist mehr Platz als auf der Systemplatte.
+KEEP=30
+
+# Dieser Auftrag sichert NUR den Systemzustand als Btrfs-/LVM-Schnappschuss.
+# Der Export landet direkt auf dem Stick.
+#   data     - nur die Volumendaten
+#   snapshot - nur der Systemzustand (hier gesetzt)
+#   both     - beides
+MODE="snapshot"
+
+# ---------------------------------------------------------------------------
+# Stick dauerhaft einhaengen (einmalig auf dem NUC):
+#
+#   lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINT      # UUID ablesen
+#   sudo mkdir -p /mnt/usb
+#   echo 'UUID=<uuid> /mnt/usb auto nofail,x-systemd.automount 0 2' | sudo tee -a /etc/fstab
+#   sudo systemctl daemon-reload && sudo mount -a
+#
+# "nofail" ist wichtig: ohne diese Angabe bleibt der NUC beim Hochfahren
+# haengen, sobald der Stick einmal nicht steckt.
+# ---------------------------------------------------------------------------

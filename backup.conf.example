@@ -1,0 +1,16 @@
+# Kopieren nach "backup.conf" und anpassen:
+#   cp backup.conf.example backup.conf
+#
+# backup.conf ist per .gitignore ausgeschlossen.
+
+# Verzeichnis des Autoposter-Stacks (dort liegen docker-compose.yml und .env).
+STACK_DIR="$HOME/Fetroc"
+
+# Wohin die Archive geschrieben werden.
+# Sinnvoll: eine zweite Platte oder ein eingebundener Netzwerkspeicher -
+# eine Sicherung auf derselben Platte hilft beim Plattendefekt nicht.
+BACKUP_DIR="$HOME/ServerBackub/backups"
+
+# Wie viele Sicherungen aufbewahrt werden. Bei taeglichem Lauf sind 14
+# ungefaehr zwei Wochen.
+KEEP=14

@@ -1,0 +1,13 @@
+# Sicherungen enthalten den N8N_ENCRYPTION_KEY, alle Plattform-Tokens und den
+# Cloudflare-Tunnel-Token. Sie gehoeren NIEMALS ins Repository.
+backups/
+*.tar.gz
+*.tar.gz.sha256
+*.tar
+*.sql
+*.dump
+
+# Lokale Konfiguration
+.env
+backup.conf
+logs/
