@@ -1,10 +1,13 @@
 # Anweisung für den Agenten auf dem Intel NUC
 
-**Rechnername des NUC: `debi-nuc-gen-11`**
-Erreichbar über den Fernsteuerungs-Eintrag (Remote-Zugriff) im Nutzerprofil.
+## Geräte
 
-Nicht zu verwechseln mit `debi13BROklapTOP` — das ist das HP ProBook 445 G7
-(Laptop, Debian 13), auf dem die Grok-Build-Instanz läuft.
+Beide sind im Nutzerprofil unter Fernsteuerung (Remote-Zugriff) verbunden:
+
+| Rechnername | Gerät | Rolle |
+|-------------|-------|-------|
+| `debi-nuc-gen-11` | Intel NUC | Zielsystem: Autoposter-Stack und Sicherungen |
+| `debi13BROklapTOP` | HP ProBook 445 G7, Debian 13, …213 | Arbeitsrechner, hier läuft Grok Build |
 
 Diesen Text dem Agenten geben, der auf dem NUC läuft.
 
