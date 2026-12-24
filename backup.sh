@@ -21,8 +21,24 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Konfiguration: backup.conf ueberschreibt die Standardwerte.
-[ -f "${SCRIPT_DIR}/backup.conf" ] && . "${SCRIPT_DIR}/backup.conf"
+log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
+warn() { printf '\n\033[1;33m!! %s\033[0m\n' "$*"; }
+die() { printf '\n\033[1;31mXX %s\033[0m\n' "$*" >&2; exit 1; }
+
+# Mehrere Sicherungsauftraege: jeder bringt seine eigene Konfiguration mit.
+#   bash backup.sh --config jobs/usb.conf
+CONFIG="${SCRIPT_DIR}/backup.conf"
+JOB_NAME="standard"
+if [ "${1:-}" = "--config" ]; then
+  [ -n "${2:-}" ] || die "--config ohne Pfad."
+  CONFIG="$2"
+  JOB_NAME="$(basename "$CONFIG" .conf)"
+fi
+if [ -f "$CONFIG" ]; then
+  . "$CONFIG"
+elif [ "$JOB_NAME" != "standard" ]; then
+  die "Konfiguration nicht gefunden: ${CONFIG}"
+fi
 
 # Verzeichnis des Autoposter-Stacks (dort liegen docker-compose.yml und .env).
 STACK_DIR="${STACK_DIR:-$HOME/Fetroc}"
@@ -30,16 +46,69 @@ STACK_DIR="${STACK_DIR:-$HOME/Fetroc}"
 BACKUP_DIR="${BACKUP_DIR:-${SCRIPT_DIR}/backups}"
 # Wie viele Sicherungen aufbewahrt werden.
 KEEP="${KEEP:-14}"
+# Wenn gesetzt, muss dieser Pfad ein eingehaengter Datentraeger sein. Fehlt er,
+# endet der Lauf ohne Fehler - der USB-Auftrag soll nicht jede Nacht rot werden,
+# nur weil gerade kein Stick steckt.
+REQUIRE_MOUNT="${REQUIRE_MOUNT:-}"
+# Was gesichert wird:
+#   data     - n8n- und Portainer-Volumen, .env, cloudflared/ (Standard)
+#   snapshot - nur der Systemzustand als Btrfs-/LVM-Schnappschuss
+#   both     - beides
+MODE="${MODE:-data}"
+case "$MODE" in
+  data|snapshot|both) ;;
+  *) die "Unbekannter MODE: ${MODE} (erlaubt: data, snapshot, both)" ;;
+esac
 
-log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
-warn() { printf '\n\033[1;33m!! %s\033[0m\n' "$*"; }
-die() { printf '\n\033[1;31mXX %s\033[0m\n' "$*" >&2; exit 1; }
+if [ -n "$REQUIRE_MOUNT" ]; then
+  if ! mountpoint -q "$REQUIRE_MOUNT" 2>/dev/null; then
+    log "Auftrag '${JOB_NAME}': ${REQUIRE_MOUNT} ist nicht eingehaengt - uebersprungen."
+    exit 0
+  fi
+  log "Auftrag '${JOB_NAME}': Ziel ${REQUIRE_MOUNT} ist eingehaengt."
+fi
 
 command -v docker >/dev/null 2>&1 || die "docker nicht gefunden."
 [ -f "${STACK_DIR}/docker-compose.yml" ] \
   || die "Keine docker-compose.yml in ${STACK_DIR}. STACK_DIR setzen oder backup.conf anlegen."
 
 cd "$STACK_DIR"
+
+if [ "$MODE" = "snapshot" ] || [ "$MODE" = "both" ]; then
+  mkdir -p "$BACKUP_DIR"
+  log "Systemschnappschuss wird angelegt und nach ${BACKUP_DIR} exportiert ..."
+  # Im Modus "snapshot" ist das die einzige Absicherung. Schlaegt sie fehl,
+  # muss der Lauf scheitern - sonst meldet der Timer Erfolg, obwohl nichts
+  # gesichert wurde. Im Modus "both" genuegt eine Warnung, weil danach noch
+  # die Datensicherung kommt.
+  if bash "${SCRIPT_DIR}/snapshot.sh" --export "$BACKUP_DIR"; then
+    log "Schnappschuss abgeschlossen."
+  elif [ "$MODE" = "snapshot" ]; then
+    die "Schnappschuss fehlgeschlagen - und in diesem Auftrag wird sonst nichts gesichert.
+Pruefen mit: bash snapshot.sh --detect
+Ohne Btrfs oder LVM kann dieses System keine Schnappschuesse anlegen;
+dann MODE=data verwenden."
+  else
+    warn "Schnappschuss fehlgeschlagen - die Datensicherung laeuft trotzdem weiter."
+  fi
+
+  if [ "$MODE" = "snapshot" ]; then
+    cat <<EOF
+
+============================================================
+ Auftrag '${JOB_NAME}' fertig (nur Systemzustand).
+
+   Ziel: ${BACKUP_DIR}
+
+ Hinweis: Die Docker-Volumen stecken im Schnappschuss nur so mit
+ drin, wie sie im laufenden Betrieb auf der Platte lagen. Fuer
+ einen sauber angehaltenen Stand der n8n-Datenbank zusaetzlich
+ einen Auftrag mit MODE=data oder MODE=both einrichten.
+============================================================
+EOF
+    exit 0
+  fi
+fi
 
 # Volumennamen aus Compose aufloesen statt zu raten: sie tragen den
 # Projektordner als Praefix, und der heisst nicht ueberall gleich.

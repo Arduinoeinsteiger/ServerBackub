@@ -1,0 +1,32 @@
+# Sicherungsauftrag "desktop"
+#
+# Kopieren nach jobs/desktop.conf und anpassen:
+#   cp jobs/desktop.conf.example jobs/desktop.conf
+#
+# Starten:    bash backup.sh --config jobs/desktop.conf
+# Zeitplan:   JOB=desktop bash install-timer.sh
+
+STACK_DIR="$HOME/Fetroc"
+
+# ACHTUNG: Das Skript laeuft auf dem NUC. "Desktop" heisst hier der Ordner,
+# der vom NUC aus erreichbar ist. Drei Moeglichkeiten:
+#
+#   a) Desktop des NUC selbst (wenn dort eine Oberflaeche laeuft):
+BACKUP_DIR="$HOME/Schreibtisch/NUC-Sicherungen"
+#
+#   b) Ein vom Arbeitsrechner freigegebener Ordner, auf dem NUC eingehaengt:
+# BACKUP_DIR="/mnt/arbeitsrechner/Schreibtisch/NUC-Sicherungen"
+# REQUIRE_MOUNT="/mnt/arbeitsrechner"
+#
+#   c) Gar nicht hierher sichern, sondern die fertigen Archive vom
+#      Arbeitsrechner aus abholen:
+#      scp nuc:Fetroc-Sicherungen/nuc-*.tar.gz ~/Desktop/
+
+KEEP=7
+
+# Dieser Auftrag sichert NUR den Systemzustand als Btrfs-/LVM-Schnappschuss.
+# Die n8n- und Portainer-Volumen werden nicht einzeln archiviert.
+#   data     - nur die Volumendaten
+#   snapshot - nur der Systemzustand (hier gesetzt)
+#   both     - beides
+MODE="snapshot"
