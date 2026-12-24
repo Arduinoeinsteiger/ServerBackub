@@ -1,5 +1,10 @@
 # Anweisung für den Agenten auf dem Intel NUC
 
+**Rechnername des NUC: `debi-nuc-gen-11`**
+
+Nicht zu verwechseln mit `debi13BROklapTOP` — das ist das HP ProBook 445 G7
+(Laptop, Debian 13), auf dem die Grok-Build-Instanz läuft.
+
 Diesen Text dem Agenten geben, der auf dem NUC läuft.
 
 ```
